@@ -95,6 +95,7 @@ section{padding:var(--space-5) 0}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .reveal{opacity:1;transform:none;filter:none}
+  .hero-scroll-cue{display:none}
 }
 
 /* ---- Demo notice ---- */
@@ -176,7 +177,7 @@ header.site{
 .hero-content .lead{color:var(--neutral-100);max-width:44ch;text-shadow:0 1px 12px rgba(0,0,0,.6)}
 .hero-cta{display:flex;gap:13px;flex-wrap:wrap;margin-top:21px}
 .hero-scroll-cue{
-  position:absolute;left:50%;bottom:21px;transform:translateX(-50%);z-index:3;
+  position:fixed;left:50%;bottom:21px;transform:translateX(-50%);z-index:3;
   display:flex;flex-direction:column;align-items:center;gap:8px;
   font-family:var(--font-display);font-size:var(--text-sm);font-weight:600;letter-spacing:.28em;
   text-transform:uppercase;color:var(--neutral-200);
@@ -233,10 +234,14 @@ header.site{
   .pin-card{position:static;width:auto;flex:1}
 }
 @media (max-height:600px){
-  /* Short landscape screens: keep only headline + CTAs in the hero. */
+  /* Short landscape screens: keep only headline + CTAs in the hero. The
+     feature cards stay visible as a compact row (11 Dec fix — hiding
+     .hero-pins here hid the whole Veluno pin concept on short viewports);
+     the scroll cue hides instead so it cannot overlap the pins row. */
   .hero-badge{display:none}
   .hero-content .lead{display:none}
-  .hero-pins{display:none}
+  .hero-scroll-cue{display:none}
+  .hero-pins{padding:8px 21px 13px}
 }
 
 /* Spin Ring Stats removed 11 Dec 2026 — stats band dropped (see STATUS.md).
@@ -949,28 +954,27 @@ footer.site{background:var(--bg-soft);border-top:1px solid var(--border);padding
     revealEls.forEach(function(el){ el.classList.add('in'); });
   }
 
-  /* ---- Hero (Veluno pattern, no pin): gentle zoom + fade across the first
-     viewport only. Scale ends at 1.10 (never below 1.08), no translateY so no
-     band of background can show; content fades 1 -> 0 across the whole
-     viewport (not 2/3 through); the scroll cue is gone within the first 25%. */
-  var heroScroll = $('heroScroll'), heroImg = $('heroImg'), heroContent = $('heroContent'), heroCue = $('heroCue');
-  var heroTicking = false;
-  function heroUpdate(){
-    heroTicking = false;
-    if(!heroScroll) return;
-    var vh = window.innerHeight;
-    var p = Math.min(1, Math.max(0, window.scrollY / vh));
-    if(reducedMotion) p = 0;
-    heroImg.style.transform = 'scale(' + (1.02 + p * 0.08).toFixed(3) + ')';
-    heroContent.style.transform = 'translateY(' + (-p * 34).toFixed(1) + 'px)';
-    heroContent.style.opacity = (1 - p).toFixed(2);
-    heroCue.style.opacity = (1 - p * 4).toFixed(2);
+  /* ---- Hero (Veluno pattern): no pin and no scroll-linked motion (11 Dec fix).
+     The hero is a plain 100svh block that scrolls 1:1 with the page. The
+     earlier scroll-driven zoom + content fade (scale 1.02->1.10, opacity 1->0,
+     translateY -34px) made the hero read as pinned in a real browser — the
+     headline/photo/cards sat still while scrolling, then the faded content
+     released over the navy gradient — so all of it is removed. The image
+     keeps its static scale(1.02) from CSS; the scroll cue keeps its bob. */
+
+  /* ---- Scroll cue fade (11 Dec fix-round follow-up): the cue is fixed at
+     the viewport bottom, so it fades to opacity 0 within the first 25% of
+     hero scroll (opacity = 1 - 4 * scrollY / viewportHeight). Skipped under
+     reduced motion — the cue is hidden by CSS in that case. ---- */
+  var heroCue = $('heroCue');
+  if(heroCue && !reducedMotion){
+    var fadeCue = function(){
+      var p = window.scrollY / window.innerHeight;
+      heroCue.style.opacity = String(Math.max(0, 1 - 4 * p));
+    };
+    window.addEventListener('scroll', fadeCue, {passive:true});
+    fadeCue();
   }
-  window.addEventListener('scroll', function(){
-    if(!heroTicking){ heroTicking = true; requestAnimationFrame(heroUpdate); }
-  }, {passive:true});
-  window.addEventListener('resize', heroUpdate);
-  heroUpdate();
 
   /* (Scrolling testimonial strip removed 11 Dec 2026 — stories are a static grid now.) */
 
